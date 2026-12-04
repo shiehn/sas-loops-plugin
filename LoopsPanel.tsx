@@ -1580,8 +1580,10 @@ export function LoopsPanel({
     );
   }
 
-  // Scene selected but no contract generated yet
-  if (!sceneContext?.hasContract) {
+  // Scene selected but no contract generated yet, and no loops to show. With loops already in the scene (an agent
+  // or an older project put them there), the rows still render: only adding new loops waits for a contract.
+  const noContract = !sceneContext?.hasContract;
+  if (noContract && tracks.length === 0) {
     return withPicker(
       <div data-testid="no-contract-placeholder-sample" className={`flex items-center justify-center ${pickerOpen ? 'py-2' : 'py-8'}`}>
         <button
@@ -1621,6 +1623,12 @@ export function LoopsPanel({
 
   return (
     <div data-testid="sample-section" className="p-2 space-y-2">
+      {noContract && (
+        <div data-testid="no-contract-notice-sample" className="text-xs text-sas-muted text-center py-1">
+          This scene has no contract: its loops play, and new loops wait for a contract (in a new scene, or once these
+          tracks are gone).
+        </div>
+      )}
       {host.listImportableTracks && (
         <ImportTrackModal
           host={host}
