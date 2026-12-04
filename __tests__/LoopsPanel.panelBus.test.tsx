@@ -574,3 +574,42 @@ describe('LoopsPanel scene bus: notifyTracksChanged after every loop-set change'
   });
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+// #585: a scene with loops but no contract (an agent or an older project put them there) still lists its loops, so
+// they can be muted, soloed, levelled and deleted; only adding new loops waits for a contract.
+describe('no contract (#585)', () => {
+  const noContract = { ...sceneContext, hasContract: false, contractPrompt: null, genre: null };
+
+  it('lists the scene\'s loops with a notice instead of the placeholder', async () => {
+    mockPanelBus = makePanelBus();
+    const host = makeHost();
+    await mount(host, { context: noContract });
+    expect(screen.getAllByTestId('track-row')).toHaveLength(1);
+    expect(screen.getByTestId('no-contract-notice-sample')).toBeTruthy();
+    expect(screen.queryByTestId('no-contract-placeholder-sample')).toBeNull();
+  });
+
+  it('keeps the add flows disabled', async () => {
+    mockPanelBus = makePanelBus();
+    const host = makeHost();
+    await mount(host, { context: noContract });
+    fireEvent.click(screen.getByTestId('add-sample-button'));
+    expect(host.showToast).toHaveBeenCalledWith('info', 'Generate a contract first', expect.any(String));
+  });
+
+  it('shows the placeholder when the scene has no loops', async () => {
+    mockPanelBus = makePanelBus();
+    const host = makeHost({ getPluginSampleTracks: fn().mockResolvedValue([]) });
+    await mount(host, { context: noContract });
+    expect(screen.getByTestId('no-contract-placeholder-sample')).toBeTruthy();
+    expect(screen.queryByTestId('track-row')).toBeNull();
+    expect(screen.queryByTestId('no-contract-notice-sample')).toBeNull();
+  });
+
+  it('shows no notice when the scene has a contract', async () => {
+    mockPanelBus = makePanelBus();
+    const host = makeHost();
+    await mount(host);
+    expect(screen.queryByTestId('no-contract-notice-sample')).toBeNull();
+  });
+});
